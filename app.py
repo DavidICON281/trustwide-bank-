@@ -281,6 +281,7 @@ def inject_globals():
         "is_admin_user": admin,
         "chat_unread": unread,
         "products": PRODUCTS,
+        "dial_codes": intl.DIAL_CODES,
     }
 
 
@@ -299,19 +300,6 @@ def to_pence(text):
     except (TypeError, ValueError):
         return None
     return pence if pence > 0 else None
-
-
-def clean_phone(text):
-    """Turn a UK mobile like '07700 900123' into international format '+447700900123'.
-
-    Returns '' for an empty value and None if the number does not look valid.
-    """
-    digits = re.sub(r"[^\d+]", "", text or "")
-    if not digits:
-        return ""
-    if digits.startswith("07") and len(digits) == 11:
-        digits = "+44" + digits[1:]
-    return digits if re.fullmatch(r"\+\d{10,15}", digits) else None
 
 
 HISTORY_SQL = """
@@ -378,14 +366,14 @@ def register():
     if request.method == "POST":
         full_name = request.form.get("full_name", "").strip()
         email = request.form.get("email", "").strip().lower()
-        phone = clean_phone(request.form.get("phone"))
+        phone = intl.clean_phone(request.form.get("phone"), request.form.get("dial", "GB"))
         password = request.form.get("password", "")
 
         if not full_name or not email or len(password) < 8:
             flash("Fill in every field. Password must be at least 8 characters.", "error")
             return render_template("register.html")
         if phone is None:
-            flash("Enter a valid mobile number, e.g. 07700 900123.", "error")
+            flash("Enter a valid mobile number and choose the right country code.", "error")
             return render_template("register.html")
 
         db = get_db()
@@ -519,11 +507,11 @@ def profile():
     user = current_user()
     if request.method == "POST":
         full_name = request.form.get("full_name", "").strip()
-        phone = clean_phone(request.form.get("phone"))
+        phone = intl.clean_phone(request.form.get("phone"), request.form.get("dial", "GB"))
         if not full_name:
             flash("Your name cannot be empty.", "error")
         elif phone is None:
-            flash("Enter a valid mobile number, e.g. 07700 900123.", "error")
+            flash("Enter a valid mobile number and choose the right country code.", "error")
         else:
             get_db().execute("UPDATE users SET full_name = ?, phone = ? WHERE id = ?", (full_name, phone, user["id"]))
             get_db().commit()

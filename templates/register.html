@@ -28,8 +28,15 @@
         <label>Full name <input name="full_name" autocomplete="name" required></label>
         <label>Email address <input name="email" type="email" autocomplete="email" required></label>
         <label>Mobile number
-          <input name="phone" type="tel" autocomplete="tel" placeholder="07700 900123" required>
-          <span class="hint">We'll text you when your account is ready.</span>
+          <div class="phone-input">
+            <select name="dial" aria-label="Country code">
+              {% for iso, name, flag, code in dial_codes %}
+              <option value="{{ iso }}" {{ 'selected' if (request.form.dial or 'GB') == iso }}>{{ flag }} +{{ code }}</option>
+              {% endfor %}
+            </select>
+            <input name="phone" type="tel" autocomplete="tel-national" placeholder="Mobile number" value="{{ request.form.phone or '' }}" required>
+          </div>
+          <span class="hint">Choose your country, then type your number as you normally would.</span>
         </label>
         <label>Password
           <input name="password" type="password" minlength="8" autocomplete="new-password" required>

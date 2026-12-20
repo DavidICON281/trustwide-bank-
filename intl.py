@@ -138,3 +138,46 @@ def get_rates():
         rates, live = (_rates_cache["rates"] or FALLBACK_RATES), _rates_cache["live"] if _rates_cache["rates"] else False
     _rates_cache.update(time=time.time(), rates=rates, live=live)
     return rates, live
+
+
+# ---------- Phone numbers ----------
+# (ISO code, country, flag, dialling code) for the phone number dropdown
+DIAL_CODES = [
+    ("GB", "United Kingdom", "🇬🇧", "44"), ("NG", "Nigeria", "🇳🇬", "234"), ("GH", "Ghana", "🇬🇭", "233"),
+    ("KE", "Kenya", "🇰🇪", "254"), ("ZA", "South Africa", "🇿🇦", "27"), ("CM", "Cameroon", "🇨🇲", "237"),
+    ("UG", "Uganda", "🇺🇬", "256"), ("TZ", "Tanzania", "🇹🇿", "255"), ("RW", "Rwanda", "🇷🇼", "250"),
+    ("ET", "Ethiopia", "🇪🇹", "251"), ("EG", "Egypt", "🇪🇬", "20"), ("MA", "Morocco", "🇲🇦", "212"),
+    ("SN", "Senegal", "🇸🇳", "221"), ("CI", "Côte d'Ivoire", "🇨🇮", "225"), ("ZM", "Zambia", "🇿🇲", "260"),
+    ("ZW", "Zimbabwe", "🇿🇼", "263"), ("US", "United States", "🇺🇸", "1"), ("CA", "Canada", "🇨🇦", "1"),
+    ("BR", "Brazil", "🇧🇷", "55"), ("MX", "Mexico", "🇲🇽", "52"), ("IE", "Ireland", "🇮🇪", "353"),
+    ("FR", "France", "🇫🇷", "33"), ("DE", "Germany", "🇩🇪", "49"), ("ES", "Spain", "🇪🇸", "34"),
+    ("IT", "Italy", "🇮🇹", "39"), ("PT", "Portugal", "🇵🇹", "351"), ("NL", "Netherlands", "🇳🇱", "31"),
+    ("BE", "Belgium", "🇧🇪", "32"), ("CH", "Switzerland", "🇨🇭", "41"), ("AT", "Austria", "🇦🇹", "43"),
+    ("PL", "Poland", "🇵🇱", "48"), ("SE", "Sweden", "🇸🇪", "46"), ("NO", "Norway", "🇳🇴", "47"),
+    ("DK", "Denmark", "🇩🇰", "45"), ("TR", "Turkey", "🇹🇷", "90"), ("AE", "United Arab Emirates", "🇦🇪", "971"),
+    ("SA", "Saudi Arabia", "🇸🇦", "966"), ("QA", "Qatar", "🇶🇦", "974"), ("IN", "India", "🇮🇳", "91"),
+    ("PK", "Pakistan", "🇵🇰", "92"), ("BD", "Bangladesh", "🇧🇩", "880"), ("CN", "China", "🇨🇳", "86"),
+    ("JP", "Japan", "🇯🇵", "81"), ("PH", "Philippines", "🇵🇭", "63"), ("MY", "Malaysia", "🇲🇾", "60"),
+    ("SG", "Singapore", "🇸🇬", "65"), ("AU", "Australia", "🇦🇺", "61"), ("NZ", "New Zealand", "🇳🇿", "64"),
+]
+DIAL_BY_ISO = {iso: code for iso, _, _, code in DIAL_CODES}
+
+
+def clean_phone(text, country="GB"):
+    """Turn a mobile number into international format, e.g. Nigeria + '0803 123 4567' -> '+2348031234567'.
+
+    A number typed with + or 00 at the start is kept as it is. Returns '' if empty, None if it isn't valid.
+    """
+    raw = (text or "").strip()
+    if not raw:
+        return ""
+    digits = re.sub(r"\D", "", raw)
+    if raw.startswith("+"):
+        number = digits
+    elif digits.startswith("00"):
+        number = digits[2:]
+    else:
+        code = DIAL_BY_ISO.get(country, "44")
+        local = digits.lstrip("0")  # drop the trunk 0 people dial at home, e.g. 07700 -> 7700
+        number = local if local.startswith(code) and len(local) > len(code) + 7 else code + local
+    return "+" + number if 8 <= len(number) <= 15 else None
