@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Open an account - Trustwide Bank{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="auth-side">
+    <a href="{{ url_for('home') }}" class="brand brand-light"><span class="brand-mark">T</span><span>Trustwide Bank</span></a>
+    <div>
+      <h2>Open a current account in minutes.</h2>
+      <ul class="auth-list">
+        <li>No monthly fee</li>
+        <li>Sort code and account number straight away</li>
+        <li>£1,000 preview balance to try payments</li>
+      </ul>
+    </div>
+    <div class="auth-tip">
+      <strong>Preview</strong>
+      Trustwide Bank is not yet authorised. Preview accounts hold no real money.
+    </div>
+  </div>
+
+  <div class="auth-main">
+    <div class="auth-box">
+      <h1>Open your account</h1>
+      <p class="muted">Tell us a few details to get started.</p>
+      {% include "_flashes.html" %}
+      <form method="post" class="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Full name <input name="full_name" autocomplete="name" required></label>
+        <label>Email address <input name="email" type="email" autocomplete="email" required></label>
+        <label>Mobile number
+          <input name="phone" type="tel" autocomplete="tel" placeholder="07700 900123" required>
+          <span class="hint">We'll text you when your account is ready.</span>
+        </label>
+        <label>Password
+          <input name="password" type="password" minlength="8" autocomplete="new-password" required>
+          <span class="hint">At least 8 characters.</span>
+        </label>
+        <button class="btn btn-primary btn-block">Create account</button>
+      </form>
+      <p class="muted small center">Already a customer? <a href="{{ url_for('login') }}">Log in</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

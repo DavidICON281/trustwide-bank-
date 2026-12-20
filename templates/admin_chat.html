@@ -1,0 +1,18 @@
+{% extends "app_layout.html" %}
+{% block title %}Customer chats - Trustwide Bank{% endblock %}
+{% block heading %}Customer chats{% endblock %}
+{% block content %}
+<div class="inbox" data-inbox data-selected="{{ selected or '' }}">
+  <aside class="inbox-list">
+    <div class="inbox-list-head"><strong>Conversations</strong><span class="muted small" data-inbox-count></span></div>
+    <div data-chat-list><p class="muted small inbox-empty">No conversations yet. When a customer sends a message, it appears here.</p></div>
+  </aside>
+
+  <section class="inbox-thread">
+    <div class="inbox-thread-head" data-thread-head>
+      <span class="muted">Choose a conversation on the left</span>
+    </div>
+    <div class="chat-box chat-box-tall" data-chat="admin"></div>
+  </section>
+</div>
+{% endblock %}

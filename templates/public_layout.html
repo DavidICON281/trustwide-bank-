@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="notice-bar">Trustwide Bank is preparing for launch and is not yet authorised by the PRA or FCA. Preview accounts hold no real money.</div>
+
+<header class="site-nav">
+  <div class="wrap nav-inner">
+    <a href="{{ url_for('home') }}" class="brand">
+      <span class="brand-mark">T</span><span>Trustwide Bank</span>
+    </a>
+    <nav class="nav-links">
+      <a href="{{ url_for('products_page') }}">Products</a>
+      <a href="{{ url_for('home') }}#calculators">Calculators</a>
+      <a href="{{ url_for('home') }}#how">How it works</a>
+      <a href="{{ url_for('home') }}#faq">Help</a>
+    </nav>
+    <div class="nav-actions">
+      {% include "_theme_toggle.html" %}
+      <a href="{{ url_for('login') }}" class="btn btn-ghost">Log in</a>
+      <a href="{{ url_for('register') }}" class="btn btn-primary">Open an account</a>
+    </div>
+  </div>
+</header>
+
+{% block page %}{% endblock %}
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <a href="{{ url_for('home') }}" class="brand brand-light">
+        <span class="brand-mark">T</span><span>Trustwide Bank</span>
+      </a>
+      <p class="footer-text">Simple, clear everyday banking. Coming soon.</p>
+    </div>
+    <div>
+      <h4>Banking</h4>
+      <a href="{{ url_for('register') }}">Open an account</a>
+      <a href="{{ url_for('login') }}">Online banking</a>
+      <a href="{{ url_for('home') }}#calculators">Calculators</a>
+      <a href="{{ url_for('products_page') }}">All products</a>
+    </div>
+    <div>
+      <h4>Help</h4>
+      <a href="{{ url_for('home') }}#faq">FAQs</a>
+      <a href="{{ url_for('home') }}#how">How payments work</a>
+    </div>
+    <div>
+      <h4>About</h4>
+      <a href="{{ url_for('home') }}">About Trustwide Bank</a>
+    </div>
+  </div>
+  <div class="wrap footer-legal">
+    <p>© 2026 Trustwide Bank. Trustwide Bank is not yet authorised by the Prudential Regulation Authority or regulated by the Financial Conduct Authority, and does not currently provide banking services.</p>
+    <p>Photos by Vitaly Gariev and Jakub Żerdzicki on Unsplash.</p>
+  </div>
+</footer>
+{% endblock %}

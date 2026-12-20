@@ -1,0 +1,36 @@
+{% extends "app_layout.html" %}
+{% block title %}Apply - Trustwide Bank{% endblock %}
+{% block heading %}Apply for a {{ product.name }}{% endblock %}
+{% block content %}
+<div class="pay-grid">
+  <section class="panel">
+    <div class="panel-head"><h2>Your application</h2></div>
+    <form method="post" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="from-box">
+        <span class="muted small">Applicant</span>
+        <div class="from-row">
+          <div><strong>{{ user.full_name }}</strong><span class="muted small">{{ user.email }}</span></div>
+          <span class="muted small">{{ account.sort_code }} · {{ account.account_number }}</span>
+        </div>
+      </div>
+      <label>{{ product.ask_amount }}
+        <div class="money-input"><span>£</span><input name="amount" type="number" step="0.01" min="1" placeholder="0.00" required></div>
+      </label>
+      <label>Tell us more (optional)
+        <textarea name="details" rows="4" maxlength="500" placeholder="What is it for? Anything we should know?"></textarea>
+      </label>
+      <button class="btn btn-primary btn-block">Submit application</button>
+    </form>
+  </section>
+
+  <aside class="panel info-panel product-aside">
+    <img src="https://images.unsplash.com/photo-{{ product.photo }}?auto=format&fit=crop&w=900&q=70" alt="" loading="lazy">
+    <span class="badge">{{ product.tag }}</span>
+    <h3>{{ product.name }}</h3>
+    <p class="muted">{{ product.summary }}</p>
+    <ul class="check-list">{% for point in product.points %}<li>{{ point }}</li>{% endfor %}</ul>
+    <p class="muted small">You'll get an email now, and an email and text when our team makes a decision.</p>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "app_layout.html" %}
+{% block title %}Welcome - Trustwide Bank{% endblock %}
+{% block heading %}Welcome to Trustwide Bank{% endblock %}
+{% block content %}
+<section class="welcome-hero">
+  <div class="welcome-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></div>
+  <h2>Your account is open, {{ user.full_name.split()[0] }}!</h2>
+  <p class="muted">Here are your new account details. Keep them safe and share them only with people who need to pay you.</p>
+
+  <div class="welcome-details">
+    <div><span>Name</span><strong>{{ user.full_name }}</strong></div>
+    <div><span>Sort code</span><strong>{{ account.sort_code }}</strong></div>
+    <div><span>Account number</span><strong>{{ account.account_number }}</strong></div>
+    <div><span>Balance</span><strong>{{ user.balance_pence | money }}</strong></div>
+  </div>
+  <div class="welcome-intl">
+    <div><span>IBAN (international account number)</span><strong class="mono">{{ account.iban_display }}</strong></div>
+    <div><span>SWIFT / BIC</span><strong class="mono">{{ account.bic }}</strong></div>
+  </div>
+
+  <div class="sent-list">
+    {% for m in sent | reverse %}
+      <div class="sent-item {{ 'ok' if m.status == 'sent' else 'warn' }}">
+        <svg viewBox="0 0 24 24">{% if m.channel == 'email' %}<path d="M3 6h18v12H3zM3 7l9 6 9-6"/>{% else %}<path d="M7 3h10v18H7zM11 18h2"/>{% endif %}</svg>
+        <span>{{ "Welcome email" if m.channel == 'email' else "Welcome text message" }}:
+          <b>{{ "sent" if m.status == 'sent' else m.status }}</b></span>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="welcome-actions">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">Go to my account</a>
+    <a href="{{ url_for('services') }}" class="btn btn-outline btn-lg">Explore services</a>
+  </div>
+</section>
+{% endblock %}

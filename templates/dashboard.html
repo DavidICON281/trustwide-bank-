@@ -1,0 +1,151 @@
+{% extends "app_layout.html" %}
+{% block title %}Overview - Trustwide Bank{% endblock %}
+{% block heading %}Good to see you, {{ user.full_name.split()[0] }}{% endblock %}
+{% block content %}
+{% if glance %}
+<section class="glance">
+  <div class="glance-head">
+    <div><span class="eyebrow">Admin</span><h2>Bank at a glance</h2></div>
+    <a href="{{ url_for('admin') }}" class="btn btn-light btn-sm">Open admin</a>
+  </div>
+  <div class="glance-grid">
+    <a href="{{ url_for('admin') }}#customers"><span>Customers</span><strong>{{ glance.customers }}</strong><em>{{ glance.new_today }} new today</em></a>
+    <a href="{{ url_for('admin') }}#customers"><span>Total balances</span><strong>{{ glance.deposits | money }}</strong><em>Held across all accounts</em></a>
+    <a href="{{ url_for('admin') }}"><span>Waiting for you</span><strong>{{ glance.pending }}</strong><em>Applications &amp; transfers</em></a>
+    <a href="{{ url_for('admin_chat') }}" class="{{ 'alert-tile' if glance.unread }}"><span>Unread chats</span><strong>{{ glance.unread }}</strong><em>{{ "Customers are waiting" if glance.unread else "All caught up" }}</em></a>
+  </div>
+</section>
+{% endif %}
+
+<div class="overview-grid">
+  <section class="account-card">
+    <div class="account-head">
+      <div>
+        <span class="label-light">Current Account</span>
+        <div class="acc-details">
+          <span>Sort code <b>{{ account.sort_code }}</b></span>
+          <span>Account <b>{{ account.account_number }}</b></span>
+        </div>
+        <div class="acc-details acc-intl">
+          <span>IBAN <b>{{ account.iban_display }}</b></span>
+          <span>BIC <b>{{ account.bic }}</b></span>
+        </div>
+      </div>
+      <span class="brand-mark small">T</span>
+    </div>
+    <span class="label-light">Available balance</span>
+    <div class="balance">{{ user.balance_pence | money }}</div>
+    <div class="account-actions">
+      <a href="{{ url_for('transfer') }}" class="btn btn-light">
+        <svg viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></svg> Send money
+      </a>
+      <a href="{{ url_for('international') }}" class="btn btn-glass">🌍 Send abroad</a>
+    </div>
+  </section>
+
+  <section class="side-stats">
+    <div class="stat">
+      <span class="stat-icon in-bg"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 13l6 6 6-6"/></svg></span>
+      <div><span class="muted small">Money in this month</span><strong>{{ month.money_in | money }}</strong></div>
+    </div>
+    <div class="stat">
+      <span class="stat-icon out-bg"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 11l6-6 6 6"/></svg></span>
+      <div><span class="muted small">Money out this month</span><strong>{{ month.money_out | money }}</strong></div>
+    </div>
+  </section>
+</div>
+
+<section class="panel service-section markets-mini">
+  <div class="panel-head">
+    <h2>Markets <span class="live-dot"></span></h2>
+    <a href="{{ url_for('markets') }}" class="small">See all markets →</a>
+  </div>
+  <div class="ticker" data-ticker><div class="ticker-track"><span class="muted small">Loading live prices…</span></div></div>
+  <div class="mini-coins" data-mini-coins></div>
+</section>
+
+<div class="dash-two">
+  <section class="panel news-panel">
+    <div class="panel-head"><h2>Latest news</h2><span class="muted small">Business &amp; crypto</span></div>
+    <div data-news><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+  </section>
+
+  {% if not glance %}
+  <section class="panel chat-card">
+    <span class="chat-card-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg></span>
+    <h2>Need help?</h2>
+    <p class="muted">Chat with the Trustwide Bank team. We usually reply within a few minutes.</p>
+    <a href="{{ url_for('support') }}" class="btn btn-primary btn-block">Chat with us</a>
+    {% if chat_unread %}<p class="small chat-card-new">You have {{ chat_unread }} new {{ "reply" if chat_unread == 1 else "replies" }}</p>{% endif %}
+  </section>
+  {% else %}
+  <section class="panel chat-card">
+    <span class="chat-card-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg></span>
+    <h2>Customer chats</h2>
+    <p class="muted">{{ glance.unread }} unread message{{ "" if glance.unread == 1 else "s" }} from customers.</p>
+    <a href="{{ url_for('admin_chat') }}" class="btn btn-primary btn-block">Open inbox</a>
+  </section>
+  {% endif %}
+</div>
+
+{% if to_pay %}
+<section class="panel service-section">
+  <div class="panel-head"><h2>Money requests for you</h2></div>
+  {% for r in to_pay %}
+    <div class="tx">
+      <span class="avatar">{{ r.requester_name | initials }}</span>
+      <div class="tx-info">
+        <strong>{{ r.requester_name }} asked for {{ r.amount_pence | money }}</strong>
+        <span>{{ r.note or "No reference" }}</span>
+      </div>
+      <div class="actions">
+        {% for action, label, style in [('pay', 'Pay', 'btn-primary'), ('decline', 'Decline', 'btn-outline')] %}
+        <form method="post" action="{{ url_for('answer_request', req_id=r.id, action=action) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn {{ style }} btn-sm">{{ label }}</button>
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="panel" id="transactions">
+  <div class="panel-head">
+    <h2>Recent transactions</h2>
+    <span class="muted small">Last 20</span>
+  </div>
+
+  {% if history %}
+    {% for day, items in history | groupby_date %}
+      <div class="day-label">{{ day }}</div>
+      {% for t in items %}
+        {% set outgoing = t.outgoing %}
+        {% set other = t.other_name %}
+        <div class="tx">
+          {% if other == "Trustwide Bank" %}
+          <span class="avatar bank-avatar">T</span>
+          {% else %}
+          <span class="avatar {{ 'red' if outgoing else 'green' }}">{{ other | initials }}</span>
+          {% endif %}
+          <div class="tx-info">
+            <strong>{{ other }}</strong>
+            <span>{% if other == "Trustwide Bank" %}{{ "Money out" if outgoing else "Money in" }}{% else %}{{ "Payment sent" if outgoing else "Payment received" }}{% endif %}{% if t.note %} · {{ t.note }}{% endif %}</span>
+          </div>
+          <div class="tx-amount {{ 'out' if outgoing else 'in' }}">
+            {{ "−" if outgoing else "+" }}{{ t.amount_pence | money }}
+            <span>{{ t.created_at[11:16] }}</span>
+          </div>
+        </div>
+      {% endfor %}
+    {% endfor %}
+  {% else %}
+    <div class="empty">
+      <p><strong>No transactions yet</strong></p>
+      <p class="muted">Payments you send and receive will show here.</p>
+      <a href="{{ url_for('transfer') }}" class="btn btn-primary">Make your first payment</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

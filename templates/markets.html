@@ -1,0 +1,33 @@
+{% extends "app_layout.html" %}
+{% block title %}Markets - Trustwide Bank{% endblock %}
+{% block heading %}Markets{% endblock %}
+{% block content %}
+<div class="markets-head">
+  <p class="muted">Live crypto prices and delayed stock prices. <span class="live-dot"></span> Updated <b data-updated>…</b></p>
+</div>
+
+<section class="panel service-section">
+  <div class="panel-head"><h2>Featured</h2></div>
+  <div class="featured-coin" data-featured>
+    <div class="skeleton" style="height: 220px"></div>
+  </div>
+</section>
+
+<div class="markets-grid">
+  <section class="panel">
+    <div class="panel-head"><h2>Crypto</h2><span class="muted small">Price in £ · 24h change</span></div>
+    <div data-list="crypto"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Stocks &amp; indexes</h2><span class="muted small">Change since today's open</span></div>
+    <div data-list="stocks"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+  </section>
+</div>
+
+<section class="panel service-section news-panel" style="margin-top: 20px">
+  <div class="panel-head"><h2>Market news</h2><span class="muted small">BBC Business &amp; CoinDesk</span></div>
+  <div data-news><div class="skeleton"></div><div class="skeleton"></div></div>
+</section>
+
+<p class="calc-note">Prices are for information only and are not investment advice. Crypto prices from CoinGecko; stock prices from Stooq and may be delayed. Trustwide Bank does not offer trading or investment services.</p>
+{% endblock %}

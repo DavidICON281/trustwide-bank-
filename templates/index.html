@@ -1,0 +1,214 @@
+{% extends "public_layout.html" %}
+{% block page %}
+{% set img = "https://images.unsplash.com/photo-{}?auto=format&fit=crop&w=1800&q=70" %}
+
+<!-- ========== Hero photo slider ========== -->
+<section class="slider" data-slider>
+  <div class="slide active" style="--photo: url('{{ img.format('1758526213756-9aecbea6bcfc') }}')">
+    <div class="wrap slide-content">
+      {% include "_flashes.html" %}
+      <span class="pill pill-light">Current account · No monthly fee</span>
+      <h1>Your money, clear and simple.</h1>
+      <p class="lead">See every payment the moment it happens and send money to friends in seconds, all from your phone.</p>
+      <div class="hero-actions">
+        <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Open an account</a>
+        <a href="#calculators" class="btn btn-glass btn-lg">Try our calculators</a>
+      </div>
+    </div>
+  </div>
+  <div class="slide" style="--photo: url('{{ img.format('1758874383904-c3c409aeb32d') }}')">
+    <div class="wrap slide-content">
+      <span class="pill pill-light">Instant payments</span>
+      <h2 class="slide-title">Pay friends back before the bill arrives.</h2>
+      <p class="lead">Send money to any Trustwide Bank customer with just their email. It lands instantly.</p>
+      <div class="hero-actions">
+        <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Get started</a>
+      </div>
+    </div>
+  </div>
+  <div class="slide" style="--photo: url('{{ img.format('1758519289714-519a9d9b96e3') }}')">
+    <div class="wrap slide-content">
+      <span class="pill pill-light">Everyday spending</span>
+      <h2 class="slide-title">Know exactly where your money goes.</h2>
+      <p class="lead">Every coffee, every bill, listed by day with notes, so there are no surprises at the end of the month.</p>
+      <div class="hero-actions">
+        <a href="#how" class="btn btn-primary btn-lg">See how it works</a>
+      </div>
+    </div>
+  </div>
+
+  <button class="slider-arrow prev" aria-label="Previous slide" data-prev>
+    <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+  </button>
+  <button class="slider-arrow next" aria-label="Next slide" data-next>
+    <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+  </button>
+  <div class="slider-dots" data-dots></div>
+</section>
+
+<!-- ========== Count-up numbers ========== -->
+<section class="stats-band">
+  <div class="wrap stats-grid">
+    <div class="reveal"><strong><span data-count="0" data-prefix="£">£0</span></strong><span>Monthly account fee</span></div>
+    <div class="reveal"><strong><span data-count="60">60</span> sec</strong><span>To open an account</span></div>
+    <div class="reveal"><strong><span data-count="24">24</span>/7</strong><span>Online banking access</span></div>
+    <div class="reveal"><strong><span data-count="100">100</span>%</strong><span>Online, no branch visits</span></div>
+  </div>
+</section>
+
+<!-- ========== Features with photos ========== -->
+<section class="section" id="accounts">
+  <div class="wrap">
+    <div class="split reveal">
+      <div class="split-photo">
+        <img src="{{ img.format('1758691031582-0ce1b43749e7') }}" alt="Older couple looking at a laptop together at home" loading="lazy">
+        <div class="photo-badge">
+          <span class="stat-icon in-bg"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 13l6 6 6-6"/></svg></span>
+          <div><strong>+£120.00</strong><span>Payment received</span></div>
+        </div>
+      </div>
+      <div class="split-text">
+        <p class="eyebrow">Current account</p>
+        <h2>Banking for every stage of life.</h2>
+        <p class="muted">Whether you are paying rent, sharing bills or helping family, Trustwide Bank keeps it simple. Your balance, your payments and your account details, all in one place.</p>
+        <ul class="tick-list">
+          <li>Sort code and account number as soon as you join</li>
+          <li>Instant transfers between customers</li>
+          <li>Clear history grouped by day</li>
+        </ul>
+        <a href="{{ url_for('register') }}" class="btn btn-primary">Open an account</a>
+      </div>
+    </div>
+
+    <div class="split reverse reveal">
+      <div class="split-photo">
+        <img src="{{ img.format('1741156386380-0236c72eb6f9') }}" alt="Hand holding house keys in front of a front door" loading="lazy">
+        <div class="photo-badge">
+          <span class="stat-icon blue-bg"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
+          <div><strong>Goal reached</strong><span>House deposit</span></div>
+        </div>
+      </div>
+      <div class="split-text">
+        <p class="eyebrow">Plan ahead</p>
+        <h2>Big plans start with small steps.</h2>
+        <p class="muted">Saving for a home, a car or a holiday? Use our calculators to see how regular saving adds up, or what a loan could cost each month.</p>
+        <a href="#calculators" class="btn btn-outline">Open the calculators</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Calculators ========== -->
+<section class="section section-alt" id="calculators">
+  <div class="wrap">
+    <p class="eyebrow center">Money calculators</p>
+    <h2 class="section-title">See what your money could do</h2>
+
+    <div class="calc reveal">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="savings" role="tab">Savings</button>
+        <button class="tab" data-tab="loan" role="tab">Loan</button>
+      </div>
+
+      <!-- Savings calculator -->
+      <div class="calc-body" data-panel="savings">
+        <div class="calc-inputs">
+          <label>Starting amount <output data-out="s-start"></output>
+            <input type="range" id="s-start" min="0" max="20000" step="100" value="1000"></label>
+          <label>Saved each month <output data-out="s-monthly"></output>
+            <input type="range" id="s-monthly" min="0" max="2000" step="10" value="200"></label>
+          <label>Interest rate (per year) <output data-out="s-rate"></output>
+            <input type="range" id="s-rate" min="0" max="8" step="0.1" value="4"></label>
+          <label>Years <output data-out="s-years"></output>
+            <input type="range" id="s-years" min="1" max="30" step="1" value="5"></label>
+        </div>
+        <div class="calc-result">
+          <span class="muted small">After <b data-res="s-years-label"></b> you could have</span>
+          <div class="calc-big" data-res="s-total">£0</div>
+          <div class="calc-split">
+            <div><span class="dot dot-blue"></span>You put in <b data-res="s-paid"></b></div>
+            <div><span class="dot dot-green"></span>Interest earned <b data-res="s-interest"></b></div>
+          </div>
+          <div class="bars" data-res="s-bars"></div>
+        </div>
+      </div>
+
+      <!-- Loan calculator -->
+      <div class="calc-body" data-panel="loan" hidden>
+        <div class="calc-inputs">
+          <label>Loan amount <output data-out="l-amount"></output>
+            <input type="range" id="l-amount" min="1000" max="50000" step="500" value="10000"></label>
+          <label>Interest rate (per year) <output data-out="l-rate"></output>
+            <input type="range" id="l-rate" min="1" max="20" step="0.1" value="6.9"></label>
+          <label>Length of loan <output data-out="l-years"></output>
+            <input type="range" id="l-years" min="1" max="10" step="1" value="5"></label>
+        </div>
+        <div class="calc-result">
+          <span class="muted small">Your monthly payment</span>
+          <div class="calc-big" data-res="l-monthly">£0</div>
+          <div class="calc-split">
+            <div><span class="dot dot-blue"></span>Amount borrowed <b data-res="l-borrowed"></b></div>
+            <div><span class="dot dot-orange"></span>Total interest <b data-res="l-interest"></b></div>
+          </div>
+          <div class="ratio"><span data-res="l-ratio-a"></span><span data-res="l-ratio-b"></span></div>
+          <p class="muted small">Total to repay: <b data-res="l-total"></b></p>
+        </div>
+      </div>
+      <p class="calc-note">For illustration only. These are not offers, and real rates depend on your circumstances.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== How it works ========== -->
+<section class="section" id="how">
+  <div class="wrap">
+    <p class="eyebrow center">How it works</p>
+    <h2 class="section-title">Up and running in three steps</h2>
+    <div class="steps">
+      <div class="step reveal"><span class="step-num">1</span><h3>Open your account</h3><p>Enter your name, email and a password. It takes about a minute.</p></div>
+      <div class="step reveal"><span class="step-num">2</span><h3>Log in</h3><p>See your balance, sort code and account number straight away.</p></div>
+      <div class="step reveal"><span class="step-num">3</span><h3>Start paying</h3><p>Send money to other customers and watch it appear in your history.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== FAQ ========== -->
+<section class="section section-alt" id="faq">
+  <div class="wrap faq-wrap">
+    <div>
+      <p class="eyebrow">Questions</p>
+      <h2>Frequently asked questions</h2>
+      <p class="muted">Can't find what you need? We're building more help pages for launch.</p>
+    </div>
+    <div class="faq">
+      <details class="reveal">
+        <summary>How long does it take to open an account?</summary>
+        <p>About a minute. You need your name, an email address and a password of at least 8 characters.</p>
+      </details>
+      <details class="reveal">
+        <summary>How do I send money?</summary>
+        <p>Log in, choose Payments, enter the other customer's email and the amount. The money moves instantly.</p>
+      </details>
+      <details class="reveal">
+        <summary>How is my password kept safe?</summary>
+        <p>We never store your password itself. It is turned into a secure hash, so even we cannot read it.</p>
+      </details>
+      <details class="reveal">
+        <summary>Is Trustwide Bank authorised?</summary>
+        <p>Not yet. Trustwide Bank is preparing for launch and is not authorised by the Prudential Regulation Authority or the Financial Conduct Authority. Accounts during the preview do not hold real money.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Call to action ========== -->
+<section class="cta-band">
+  <div class="wrap cta-inner">
+    <div>
+      <h2>Be one of our first customers.</h2>
+      <p>Join the preview and try Trustwide Bank today.</p>
+    </div>
+    <a href="{{ url_for('register') }}" class="btn btn-light btn-lg">Open an account</a>
+  </div>
+</section>
+{% endblock %}

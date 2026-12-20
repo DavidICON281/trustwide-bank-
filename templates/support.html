@@ -1,0 +1,23 @@
+{% extends "app_layout.html" %}
+{% block title %}Support chat - Trustwide Bank{% endblock %}
+{% block heading %}Support chat{% endblock %}
+{% block content %}
+<div class="pay-grid">
+  <section class="panel chat-panel">
+    <div class="chat-panel-head">
+      <span class="brand-mark">T</span>
+      <div><strong>Trustwide Bank support</strong><span class="muted small">Messages go straight to our team</span></div>
+    </div>
+    <div class="chat-box chat-box-tall" data-chat="customer"></div>
+  </section>
+
+  <aside class="panel info-panel">
+    <h3>Before you message</h3>
+    <ul class="check-list">
+      <li>We'll never ask for your password or full card number in chat.</li>
+      <li>You'll get an email when we reply, so you don't need to wait on this page.</li>
+      <li>For money you don't recognise, freeze your card first in Services.</li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}

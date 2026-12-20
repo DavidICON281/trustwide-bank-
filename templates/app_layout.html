@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block body_class %}app-body{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="{{ url_for('dashboard') }}" class="brand brand-light">
+      <span class="brand-mark">T</span><span>Trustwide Bank</span>
+    </a>
+    <nav class="side-nav">
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">
+        <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        Overview
+      </a>
+      <a href="{{ url_for('transfer') }}" class="{{ 'active' if request.endpoint == 'transfer' }}">
+        <svg viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></svg>
+        Payments
+      </a>
+      <a href="{{ url_for('markets') }}" class="{{ 'active' if request.endpoint == 'markets' }}">
+        <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>
+        Markets
+      </a>
+      <a href="{{ url_for('services') }}" class="{{ 'active' if request.endpoint in ('services', 'apply') }}">
+        <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+        Services
+      </a>
+      <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' }}">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>
+        Profile
+      </a>
+      <a href="{{ url_for('admin_chat') if is_admin_user else url_for('support') }}" class="{{ 'active' if request.endpoint in ('support', 'admin_chat') }}">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>
+        {{ "Customer chats" if is_admin_user else "Support chat" }}
+        {% if chat_unread %}<span class="nav-badge" data-unread>{{ chat_unread }}</span>{% endif %}
+      </a>
+      {% if is_admin_user %}
+      <a href="{{ url_for('admin') }}" class="{{ 'active' if request.endpoint == 'admin' }}">
+        <svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>
+        Admin
+      </a>
+      {% endif %}
+    </nav>
+    <div class="side-bottom">
+      <div class="side-help">
+        <strong>Stay safe</strong>
+        <p>Trustwide Bank will never ask for your password by phone or email.</p>
+      </div>
+      <a href="{{ url_for('logout') }}" class="side-logout">
+        <svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
+        Log out
+      </a>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="app-top">
+      <div>
+        <p class="eyebrow">{{ now_label }}</p>
+        <h1 class="app-title">{% block heading %}{% endblock %}</h1>
+      </div>
+      <div class="user-chip">
+        {% include "_theme_toggle.html" %}
+        <a href="{{ url_for('logout') }}" class="top-logout" title="Log out">
+          <svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
+          <span>Log out</span>
+        </a>
+        <span class="avatar">{{ user.full_name | initials }}</span>
+        <div>
+          <strong>{{ user.full_name }}</strong>
+          <span>{{ user.email }}</span>
+        </div>
+      </div>
+    </header>
+    <main class="app-content">
+      {% include "_flashes.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+{% if not is_admin_user and request.endpoint != 'support' %}
+<!-- Floating support chat -->
+<div class="chat-fab-wrap">
+  <div class="chat-pop" data-chat-pop hidden>
+    <div class="chat-pop-head">
+      <div><strong>Trustwide Bank support</strong><span>We usually reply within a few minutes</span></div>
+      <button type="button" class="chat-close" data-chat-close aria-label="Close chat">×</button>
+    </div>
+    <div class="chat-box" data-chat="customer" data-compact></div>
+  </div>
+  <button type="button" class="chat-fab" data-chat-open aria-label="Open support chat">
+    <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>
+    {% if chat_unread %}<span class="fab-badge">{{ chat_unread }}</span>{% endif %}
+  </button>
+</div>
+{% endif %}
+{% endblock %}

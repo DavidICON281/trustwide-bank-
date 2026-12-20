@@ -1,0 +1,41 @@
+{% extends "app_layout.html" %}
+{% block title %}Profile - Trustwide Bank{% endblock %}
+{% block heading %}My profile{% endblock %}
+{% block content %}
+<div class="pay-grid">
+  <section class="panel">
+    <div class="profile-head">
+      <span class="avatar big">{{ user.full_name | initials }}</span>
+      <div>
+        <h2>{{ user.full_name }}</h2>
+        <span class="muted small">Customer since {{ user.created_at | nice_date if user.created_at else "launch" }}</span>
+      </div>
+    </div>
+    <form method="post" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Full name <input name="full_name" value="{{ user.full_name }}" required></label>
+      <label>Email address
+        <input value="{{ user.email }}" disabled>
+        <span class="hint">Your email is used to log in, so it can't be changed here.</span>
+      </label>
+      <label>Mobile number
+        <input name="phone" type="tel" value="{{ user.phone or '' }}" placeholder="07700 900123">
+        <span class="hint">Used for text alerts about your account.</span>
+      </label>
+      <button class="btn btn-primary">Save changes</button>
+    </form>
+  </section>
+
+  <aside class="panel info-panel">
+    <h3>Account details</h3>
+    <div class="detail-rows">
+      <div><span>Sort code</span><strong>{{ account.sort_code }}</strong></div>
+      <div><span>Account number</span><strong>{{ account.account_number }}</strong></div>
+      <div><span>IBAN</span><strong class="mono small">{{ account.iban_display }}</strong></div>
+      <div><span>SWIFT / BIC</span><strong class="mono">{{ account.bic }}</strong></div>
+      <div><span>Card</span><strong>{{ "Frozen" if user.card_frozen else "Active" }}</strong></div>
+    </div>
+    <a href="{{ url_for('statement') }}" class="btn btn-outline btn-block">Download statement</a>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Log in - Trustwide Bank{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="auth-side">
+    <a href="{{ url_for('home') }}" class="brand brand-light"><span class="brand-mark">T</span><span>Trustwide Bank</span></a>
+    <div>
+      <h2>Welcome back.</h2>
+      <p>Log in to check your balance, view your transactions and make payments.</p>
+    </div>
+    <div class="auth-tip">
+      <strong>Security tip</strong>
+      We will never ask you to share your password. Only enter it on this page.
+    </div>
+  </div>
+
+  <div class="auth-main">
+    <div class="auth-box">
+      <h1>Log in to online banking</h1>
+      <p class="muted">Use the email and password you signed up with.</p>
+      {% include "_flashes.html" %}
+      <form method="post" class="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Email address <input name="email" type="email" autocomplete="email" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="btn btn-primary btn-block">Log in</button>
+      </form>
+      <p class="muted small center">New to Trustwide Bank? <a href="{{ url_for('register') }}">Open an account</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

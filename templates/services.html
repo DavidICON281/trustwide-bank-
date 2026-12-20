@@ -1,0 +1,113 @@
+{% extends "app_layout.html" %}
+{% block title %}Services - Trustwide Bank{% endblock %}
+{% block heading %}Services{% endblock %}
+{% block content %}
+<nav class="service-tiles">
+  <a href="#pots" class="tile"><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M5 9a7 6 0 0 1 14 0v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM9 6V4h6v2"/></svg></span>Savings pots</a>
+  <a href="#requests" class="tile"><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M20 12H6M11 6l-6 6 6 6"/></svg></span>Request money</a>
+  <a href="#card" class="tile"><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M3 10h18M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg></span>Card controls</a>
+  <a href="{{ url_for('statement') }}" class="tile"><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span>Download statement</a>
+  <a href="#apply" class="tile"><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/></svg></span>Apply for a product</a>
+</nav>
+
+<!-- Savings pots -->
+<section class="panel service-section" id="pots">
+  <div class="panel-head"><h2>Savings pots</h2><span class="muted small">Set money aside for your goals</span></div>
+  <div class="pots-grid">
+    {% for pot in pots %}
+      {% set pct = [100, (pot.balance_pence * 100 // pot.target_pence)] | min %}
+      <div class="pot">
+        <div class="pot-top"><strong>{{ pot.name }}</strong><span class="muted small">{{ pct }}%</span></div>
+        <div class="pot-amount">{{ pot.balance_pence | money }} <span class="muted small">of {{ pot.target_pence | money }}</span></div>
+        <div class="progress"><span style="width: {{ pct }}%"></span></div>
+        <form method="post" action="{{ url_for('move_pot', pot_id=pot.id) }}" class="pot-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input name="amount" type="number" step="0.01" min="0.01" placeholder="£ amount" required>
+          <button name="direction" value="in" class="btn btn-primary btn-sm">Add</button>
+          <button name="direction" value="out" class="btn btn-outline btn-sm">Withdraw</button>
+        </form>
+      </div>
+    {% endfor %}
+    <form method="post" action="{{ url_for('create_pot') }}" class="pot pot-new form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <strong>New pot</strong>
+      <label>Name <input name="name" maxlength="40" placeholder="e.g. Holiday" required></label>
+      <label>Target (£) <input name="target" type="number" step="0.01" min="1" placeholder="1000" required></label>
+      <button class="btn btn-primary btn-block">Create pot</button>
+    </form>
+  </div>
+</section>
+
+<!-- Request money -->
+<section class="panel service-section" id="requests">
+  <div class="panel-head"><h2>Request money</h2><span class="muted small">They'll get an email and see it when they log in</span></div>
+  <div class="two-col">
+    <form method="post" action="{{ url_for('request_money') }}" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>From (their email) <input name="from_email" type="email" placeholder="name@example.com" required></label>
+      <label>Amount
+        <div class="money-input"><span>£</span><input name="amount" type="number" step="0.01" min="0.01" placeholder="0.00" required></div>
+      </label>
+      <label>What's it for? (optional) <input name="note" maxlength="100" placeholder="e.g. Dinner"></label>
+      <button class="btn btn-primary">Send request</button>
+    </form>
+    <div>
+      <h3 class="small-title">Your recent requests</h3>
+      {% for r in my_requests %}
+        <div class="mini-row">
+          <span>{{ r.payer_name }}{% if r.note %} · <span class="muted">{{ r.note }}</span>{% endif %}</span>
+          <span><b>{{ r.amount_pence | money }}</b> <span class="badge badge-{{ r.status }}">{{ r.status }}</span></span>
+        </div>
+      {% else %}
+        <p class="muted small">No requests yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Card controls -->
+<section class="panel service-section" id="card">
+  <div class="panel-head"><h2>Card controls</h2></div>
+  <div class="card-control">
+    <div class="mini-card {{ 'frozen' if user.card_frozen }}">
+      <div class="bank-card-top"><span class="brand-mark small">T</span><span class="card-type">Debit</span></div>
+      <div class="card-number">•••• {{ account.account_number[-4:] }}</div>
+      <div class="card-bottom"><div><span>Card holder</span>{{ user.full_name | upper }}</div></div>
+      {% if user.card_frozen %}<div class="frozen-label">❄ Frozen</div>{% endif %}
+    </div>
+    <div>
+      <h3 class="small-title">{{ "Your card is frozen" if user.card_frozen else "Your card is active" }}</h3>
+      <p class="muted">Lost your card or can't find it? Freeze it to block card payments, and unfreeze it any time if it turns up.</p>
+      <form method="post" action="{{ url_for('toggle_card') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn {{ 'btn-primary' if user.card_frozen else 'btn-outline' }}">{{ "Unfreeze card" if user.card_frozen else "Freeze card" }}</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Products and applications -->
+<section class="panel service-section" id="apply">
+  <div class="panel-head"><h2>Apply for a product</h2><a href="{{ url_for('products_page') }}" class="small">See full details</a></div>
+  <div class="product-mini-grid">
+    {% for key, p in products.items() %}
+      <a href="{{ url_for('apply', product=key) }}" class="product-mini">
+        <span class="badge">{{ p.tag }}</span>
+        <strong>{{ p.name }}</strong>
+        <span class="muted small">{{ p.summary }}</span>
+        <span class="link-arrow">Apply →</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  <h3 class="small-title" id="applications">Your applications</h3>
+  {% for a in my_apps %}
+    <div class="mini-row">
+      <span>{{ products[a.product].name }} <span class="muted small">· {{ a.created_at | nice_date }}</span></span>
+      <span><b>{{ a.amount_pence | money }}</b> <span class="badge badge-{{ a.status }}">{{ a.status }}</span></span>
+    </div>
+  {% else %}
+    <p class="muted small">You haven't applied for anything yet.</p>
+  {% endfor %}
+</section>
+{% endblock %}

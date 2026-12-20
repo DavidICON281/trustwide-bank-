@@ -1,0 +1,165 @@
+{% extends "app_layout.html" %}
+{% block title %}Admin - Trustwide Bank{% endblock %}
+{% block heading %}Admin{% endblock %}
+{% block content %}
+<div class="admin-stats">
+  <div class="stat"><span class="stat-icon blue-bg"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span>
+    <div><span class="muted small">Customers</span><strong>{{ totals.customers }}</strong></div></div>
+  <div class="stat"><span class="stat-icon in-bg"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7H9.5a2.5 2.5 0 0 0 0 5h5a2.5 2.5 0 0 1 0 5H7"/></svg></span>
+    <div><span class="muted small">Total balances</span><strong>{{ totals.deposits | money }}</strong></div></div>
+  <div class="stat"><span class="stat-icon out-bg"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/></svg></span>
+    <div><span class="muted small">Pending applications</span><strong>{{ apps | selectattr("status", "equalto", "pending") | list | length }}</strong></div></div>
+</div>
+
+<section class="panel service-section">
+  <div class="panel-head"><h2>Applications</h2></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Customer</th><th>Product</th><th>Amount</th><th>Details</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for a in apps %}
+        <tr>
+          <td><strong>{{ a.full_name }}</strong><br><span class="muted small">{{ a.email }}</span></td>
+          <td>{{ products[a.product].name }}</td>
+          <td>{{ a.amount_pence | money }}</td>
+          <td class="muted small">{{ a.details or "—" }}</td>
+          <td><span class="badge badge-{{ a.status }}">{{ a.status }}</span></td>
+          <td class="actions">
+            {% if a.status == 'pending' %}
+              {% for decision, label, style in [('approved', 'Approve', 'btn-primary'), ('declined', 'Decline', 'btn-outline')] %}
+              <form method="post" action="{{ url_for('decide_application', app_id=a.id, decision=decision) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn {{ style }} btn-sm">{{ label }}</button>
+              </form>
+              {% endfor %}
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted">No applications yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel service-section" id="international">
+  <div class="panel-head"><h2>International transfers</h2><span class="muted small">Mark as completed, or return the money to the customer</span></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Customer</th><th>To</th><th>Bank details</th><th>Sent</th><th>They receive</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for t in intl_list %}
+        <tr>
+          <td><strong>{{ t.full_name }}</strong><br><span class="muted small">{{ t.created_at }}</span></td>
+          <td>{{ countries[t.country][2] }} <strong>{{ t.recipient_name }}</strong><br><span class="muted small">{{ countries[t.country][0] }}{% if t.reference %} · {{ t.reference }}{% endif %}</span></td>
+          <td class="small mono">{% for label, value in (t.details | fromjson).items() %}{{ label }}: {{ value }}<br>{% endfor %}</td>
+          <td>{{ t.amount_pence | money }}<br><span class="muted small">+ {{ t.fee_pence | money }} fee</span></td>
+          <td><b>{{ "{:,.2f}".format(t.amount_foreign) }} {{ t.currency }}</b><br><span class="muted small">£1 = {{ "{:,.4f}".format(t.rate) }}</span></td>
+          <td><span class="badge badge-{{ 'pending' if t.status == 'processing' else ('approved' if t.status == 'completed' else 'declined') }}">{{ t.status }}</span></td>
+          <td class="actions">
+            {% if t.status == 'processing' %}
+              {% for decision, label, style in [('completed', 'Complete', 'btn-primary'), ('returned', 'Return', 'btn-outline')] %}
+              <form method="post" action="{{ url_for('decide_international', transfer_id=t.id, decision=decision) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn {{ style }} btn-sm">{{ label }}</button>
+              </form>
+              {% endfor %}
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="muted">No international transfers yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel service-section" id="customers">
+  <div class="panel-head"><h2>Customers</h2><span class="muted small">Click "Edit money" to add, take out or set a balance</span></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Account</th><th>Balance</th><th>Card</th><th>Joined</th><th></th></tr></thead>
+      <tbody>
+      {% for c in customers %}
+        <tr>
+          <td><span class="avatar small">{{ c.full_name | initials }}</span> {{ c.full_name }}</td>
+          <td>{{ c.email }}</td>
+          <td>{{ c.phone or "—" }}</td>
+          <td class="small">{{ account_details(c.id).account_number }}<br><span class="muted mono">{{ account_details(c.id).iban }}</span></td>
+          <td>{{ c.balance_pence | money }}</td>
+          <td>{{ "Frozen" if c.card_frozen else "Active" }}</td>
+          <td class="small">{{ c.created_at | nice_date if c.created_at else "—" }}</td>
+          <td><button type="button" class="btn btn-outline btn-sm" data-edit-toggle="{{ c.id }}">Edit money</button></td>
+        </tr>
+        <tr class="edit-row" data-edit-row="{{ c.id }}" hidden>
+          <td colspan="8">
+            <form method="post" action="{{ url_for('adjust_balance', user_id=c.id) }}" class="edit-money">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="edit-current">
+                <span class="muted small">Current balance</span>
+                <strong>{{ c.balance_pence | money }}</strong>
+              </div>
+              <div class="segmented">
+                <label><input type="radio" name="action" value="deposit" checked><span>+ Add money</span></label>
+                <label><input type="radio" name="action" value="withdraw"><span>− Take out</span></label>
+                <label><input type="radio" name="action" value="set"><span>= Set balance</span></label>
+              </div>
+              <div class="money-input"><span>£</span><input name="amount" type="number" step="0.01" min="0" placeholder="0.00" required></div>
+              <input name="counterparty" maxlength="60" placeholder="From / to name, e.g. Social Shop (empty = Trustwide Bank)" class="reason-input">
+              <input name="reason" maxlength="100" placeholder="Reference, e.g. Salary, Refund, Cash withdrawal" class="reason-input">
+              <button class="btn btn-primary btn-sm">Save</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel service-section">
+  <div class="panel-head"><h2>Balance changes</h2><span class="muted small">Every change made from this page</span></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>When</th><th>Customer</th><th>Change</th><th>Shown as</th><th>Reference</th></tr></thead>
+      <tbody>
+      {% for a in adjustments %}
+        <tr>
+          <td class="small">{{ a.created_at }}</td>
+          <td>{{ a.full_name }}</td>
+          <td class="{{ 'in' if a.amount_pence > 0 else 'out-red' }}"><b>{{ "+" if a.amount_pence > 0 else "−" }}{{ (a.amount_pence | abs) | money }}</b></td>
+          <td>{{ a.counterparty or "Trustwide Bank" }}</td>
+          <td class="muted">{{ a.reason }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="muted">No balance changes yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel service-section">
+  <div class="panel-head"><h2>Outbox</h2><span class="muted small">Every email and text the bank tried to send</span></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>When</th><th>Type</th><th>To</th><th>Message</th><th>Result</th></tr></thead>
+      <tbody>
+      {% for m in outbox %}
+        <tr>
+          <td class="small">{{ m.created_at }}</td>
+          <td>{{ "Email" if m.channel == 'email' else "Text" }}</td>
+          <td class="small">{{ m.recipient or "—" }}</td>
+          <td class="small"><strong>{{ m.subject or "" }}</strong>{% if m.subject %}<br>{% endif %}<span class="muted">{{ m.body[:90] }}{{ "…" if m.body | length > 90 }}</span></td>
+          <td><span class="badge {{ 'badge-approved' if m.status == 'sent' else 'badge-pending' }}">{{ m.status }}</span></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="muted">No messages yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

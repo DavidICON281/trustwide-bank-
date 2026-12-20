@@ -1,0 +1,105 @@
+{% extends "app_layout.html" %}
+{% block title %}International transfer - Trustwide Bank{% endblock %}
+{% block heading %}Send money abroad{% endblock %}
+{% block content %}
+<div class="pay-tabs">
+  <a href="{{ url_for('transfer') }}">UK transfer</a>
+  <a href="{{ url_for('international') }}" class="active">🌍 International</a>
+</div>
+
+<div class="pay-grid">
+  <section class="panel">
+    <div class="panel-head"><h2>New international transfer</h2></div>
+    <form method="post" class="form" data-intl-form data-prefill='{{ (request.form.to_dict() if request.method == "POST" else {}) | tojson }}'>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="from-box">
+        <span class="muted small">From</span>
+        <div class="from-row">
+          <div>
+            <strong>Current Account</strong>
+            <span class="muted small">{{ account.iban_display }}</span>
+          </div>
+          <strong>{{ user.balance_pence | money }}</strong>
+        </div>
+      </div>
+
+      <label>Country
+        <select name="country" required data-country>
+          <option value="">Choose a country…</option>
+          {% for code, c in countries | dictsort(by='value') %}
+            <option value="{{ code }}" {{ 'selected' if request.form.country == code }}>{{ c[2] }} {{ c[0] }} ({{ c[1] }})</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>Recipient's full name
+        <input name="recipient_name" value="{{ request.form.recipient_name or '' }}" placeholder="As shown on their bank account" required>
+      </label>
+
+      <!-- Bank detail boxes for the chosen country are added here -->
+      <div data-country-fields></div>
+
+      <label>You send
+        <div class="money-input"><span>£</span>
+          <input name="amount" type="number" step="0.01" min="1" placeholder="0.00" value="{{ request.form.amount or '' }}" required data-amount>
+        </div>
+      </label>
+
+      <div class="quote" data-quote hidden>
+        <div><span>Exchange rate</span><b data-q-rate></b></div>
+        <div><span>Transfer fee</span><b>{{ fee | money }}</b></div>
+        <div><span>Total taken from your account</span><b data-q-total></b></div>
+        <div class="quote-receive"><span>They receive</span><b data-q-receive></b></div>
+        <p class="muted small" data-q-note></p>
+      </div>
+
+      <label>Reference (optional)
+        <input name="reference" maxlength="60" value="{{ request.form.reference or '' }}" placeholder="e.g. School fees, Family support">
+      </label>
+
+      <button class="btn btn-primary btn-block">Send money abroad</button>
+    </form>
+  </section>
+
+  <aside>
+    <section class="panel info-panel">
+      <h3>Your international details</h3>
+      <p class="muted small">Give these to someone abroad who wants to pay you.</p>
+      <div class="detail-rows">
+        <div><span>Name</span><strong>{{ user.full_name }}</strong></div>
+        <div><span>IBAN</span><strong class="mono">{{ account.iban_display }}</strong></div>
+        <div><span>SWIFT / BIC</span><strong class="mono">{{ account.bic }}</strong></div>
+      </div>
+      <p class="muted small">Preview details: Trustwide Bank isn't registered with SWIFT yet, so real payments can't be received.</p>
+    </section>
+
+    <section class="panel info-panel" style="margin-top: 20px">
+      <h3>Before you send</h3>
+      <ul class="check-list">
+        <li>Check the name matches the recipient's bank account.</li>
+        <li>Transfers usually arrive in 1 to 3 working days.</li>
+        <li>Never send money to someone you've only met online.</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+
+<section class="panel service-section" id="history" style="margin-top: 24px">
+  <div class="panel-head"><h2>Your international transfers</h2></div>
+  {% for t in transfers %}
+    <div class="tx">
+      <span class="flag-circle">{{ countries[t.country][2] }}</span>
+      <div class="tx-info">
+        <strong>{{ t.recipient_name }}</strong>
+        <span>{{ countries[t.country][0] }} · {{ "{:,.2f}".format(t.amount_foreign) }} {{ t.currency }}{% if t.reference %} · {{ t.reference }}{% endif %} · {{ t.created_at | nice_date }}</span>
+      </div>
+      <div class="tx-amount out">
+        −{{ (t.amount_pence + t.fee_pence) | money }}
+        <span><span class="badge badge-{{ 'pending' if t.status == 'processing' else ('approved' if t.status == 'completed' else 'declined') }}">{{ t.status }}</span></span>
+      </div>
+    </div>
+  {% else %}
+    <p class="muted small">You haven't sent any international transfers yet.</p>
+  {% endfor %}
+</section>
+{% endblock %}

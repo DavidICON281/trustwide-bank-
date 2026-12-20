@@ -1,0 +1,13 @@
+# Render settings: how to install and start the website on the server
+services:
+  - type: web
+    name: trustwide-bank
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.12.8
