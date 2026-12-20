@@ -18,17 +18,6 @@
         <input value="{{ user.email }}" disabled>
         <span class="hint">Your email is used to log in, so it can't be changed here.</span>
       </label>
-      <label>Mobile number
-        <div class="phone-input">
-          <select name="dial" aria-label="Country code">
-            {% for iso, name, flag, code in dial_codes %}
-            <option value="{{ iso }}" {{ 'selected' if iso == 'GB' }}>{{ flag }} +{{ code }}</option>
-            {% endfor %}
-          </select>
-          <input name="phone" type="tel" value="{{ user.phone or '' }}" placeholder="Mobile number">
-        </div>
-        <span class="hint">Your saved number is shown with its country code. To change it, pick a country and type the new number.</span>
-      </label>
       <button class="btn btn-primary">Save changes</button>
     </form>
   </section>

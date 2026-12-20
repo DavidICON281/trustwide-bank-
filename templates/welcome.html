@@ -18,15 +18,14 @@
     <div><span>SWIFT / BIC</span><strong class="mono">{{ account.bic }}</strong></div>
   </div>
 
+  {% if sent %}
   <div class="sent-list">
-    {% for m in sent | reverse %}
-      <div class="sent-item {{ 'ok' if m.status == 'sent' else 'warn' }}">
-        <svg viewBox="0 0 24 24">{% if m.channel == 'email' %}<path d="M3 6h18v12H3zM3 7l9 6 9-6"/>{% else %}<path d="M7 3h10v18H7zM11 18h2"/>{% endif %}</svg>
-        <span>{{ "Welcome email" if m.channel == 'email' else "Welcome text message" }}:
-          <b>{{ "sent" if m.status == 'sent' else m.status }}</b></span>
-      </div>
-    {% endfor %}
+    <div class="sent-item {{ 'ok' if sent[0].status == 'sent' else 'warn' }}">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>
+      <span>{% if sent[0].status == 'sent' %}We've sent a welcome email to <b>{{ user.email }}</b>{% else %}Welcome email: <b>{{ sent[0].status }}</b>{% endif %}</span>
+    </div>
   </div>
+  {% endif %}
 
   <div class="welcome-actions">
     <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">Go to my account</a>

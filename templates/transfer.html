@@ -1,17 +1,17 @@
 {% extends "app_layout.html" %}
-{% block title %}Payments - Trustwide Bank{% endblock %}
+{% block title %}Send money - Trustwide Bank{% endblock %}
 {% block heading %}Send money{% endblock %}
 {% block content %}
 <div class="pay-tabs">
-  <a href="{{ url_for('transfer') }}" class="active">UK transfer</a>
+  <a href="{{ url_for('transfer') }}" class="active">🇬🇧 UK transfer</a>
   <a href="{{ url_for('international') }}">🌍 International</a>
 </div>
 
 <div class="pay-grid">
   <section class="panel">
-    <div class="panel-head"><h2>New payment</h2></div>
+    <div class="panel-head"><h2>Pay someone in the UK</h2></div>
     <form method="post" class="form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="from-box">
         <span class="muted small">From</span>
         <div class="from-row">
@@ -23,33 +23,81 @@
         </div>
       </div>
 
-      <label>To (recipient's email)
-        <input name="to_email" type="email" placeholder="name@example.com" required>
-        <span class="hint">They must have a Trustwide Bank account.</span>
+      <label>Name on their account
+        <input name="recipient_name" value="{{ request.form.recipient_name or '' }}" placeholder="e.g. Amy Lee" autocomplete="off" required>
+        <span class="hint">Use the full name exactly as it appears on their bank account.</span>
       </label>
+
+      <div class="field-row">
+        <label>Sort code
+          <input name="sort_code" value="{{ request.form.sort_code or '' }}" placeholder="12-34-56" inputmode="numeric" maxlength="8" class="mono" data-sort-code required>
+        </label>
+        <label>Account number
+          <input name="account_number" value="{{ request.form.account_number or '' }}" placeholder="12345678" inputmode="numeric" maxlength="8" class="mono" required>
+        </label>
+      </div>
 
       <label>Amount
         <div class="money-input">
           <span>£</span>
-          <input name="amount" type="number" step="0.01" min="0.01" placeholder="0.00" required>
+          <input name="amount" type="number" step="0.01" min="0.01" placeholder="0.00" value="{{ request.form.amount or '' }}" required>
         </div>
       </label>
 
       <label>Reference (optional)
-        <input name="note" maxlength="100" placeholder="e.g. Rent, Dinner">
+        <input name="note" maxlength="60" value="{{ request.form.note or '' }}" placeholder="e.g. Rent, Dinner">
+        <span class="hint">This appears on their statement.</span>
       </label>
+
+      {% if close_match %}
+      <label class="confirm-box">
+        <input type="checkbox" name="confirm_close" value="yes" required>
+        <span>The account is in the name of <b>{{ close_match }}</b>. I've checked and want to pay this person.</span>
+      </label>
+      {% endif %}
 
       <button class="btn btn-primary btn-block">Send payment</button>
     </form>
   </section>
 
-  <aside class="panel info-panel">
-    <h3>Before you pay</h3>
-    <ul class="check-list">
-      <li>Check the email address is right. Payments are instant.</li>
-      <li>You can only send what is in your balance.</li>
-      <li>Never send money to someone who contacted you out of the blue asking for it.</li>
-    </ul>
+  <aside>
+    <section class="panel info-panel">
+      <h3>Your details to get paid</h3>
+      <p class="muted small">Share these with anyone in the UK who wants to send you money.</p>
+      <div class="detail-rows">
+        <div><span>Name</span><strong>{{ user.full_name }}</strong></div>
+        <div><span>Sort code</span><strong class="mono">{{ account.sort_code }}</strong></div>
+        <div><span>Account number</span><strong class="mono">{{ account.account_number }}</strong></div>
+      </div>
+    </section>
+
+    <section class="panel info-panel" style="margin-top: 20px">
+      <h3>How UK payments work</h3>
+      <ul class="check-list">
+        <li>Paying another Trustwide customer? It arrives instantly, and we check the name matches their account.</li>
+        <li>Paying another UK bank? It's sent for processing and usually arrives within 2 hours.</li>
+        <li>Never pay someone who contacted you out of the blue asking for money.</li>
+      </ul>
+    </section>
   </aside>
 </div>
+
+<section class="panel service-section" id="recent" style="margin-top: 24px">
+  <div class="panel-head"><h2>Recent UK payments</h2></div>
+  {% for p in recent %}
+    <div class="tx">
+      <span class="avatar">{{ p.name | initials }}</span>
+      <div class="tx-info">
+        <strong>{{ p.name }}</strong>
+        <span>{{ p.bank }}{% if p.note %} · {{ p.note }}{% endif %} · {{ p.created_at | nice_date }}</span>
+      </div>
+      <div class="tx-amount out">
+        −{{ p.amount_pence | money }}
+        <span><span class="badge badge-{{ 'approved' if p.status in ('arrived', 'completed') else ('pending' if p.status == 'processing' else 'declined') }}">{{ p.status }}</span></span>
+      </div>
+    </div>
+  {% else %}
+    <p class="muted small">No UK payments yet.</p>
+  {% endfor %}
+</section>
 {% endblock %}

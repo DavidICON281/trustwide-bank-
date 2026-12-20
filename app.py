@@ -281,7 +281,6 @@ def inject_globals():
         "is_admin_user": admin,
         "chat_unread": unread,
         "products": PRODUCTS,
-        "dial_codes": intl.DIAL_CODES,
     }
 
 
@@ -311,7 +310,9 @@ HISTORY_SQL = """
     JOIN users r ON t.receiver_id = r.id
     WHERE t.sender_id = :uid OR t.receiver_id = :uid
     UNION ALL
-    SELECT amount_pence + fee_pence, 'International · ' || COALESCE(NULLIF(reference, ''), country),
+    SELECT amount_pence + fee_pence,
+           CASE WHEN country = 'GB' THEN 'Bank transfer' ELSE 'International' END
+             || COALESCE(' · ' || NULLIF(reference, ''), CASE WHEN country = 'GB' THEN '' ELSE ' · ' || country END),
            created_at, id + 2000000000, 1, recipient_name
     FROM intl_transfers WHERE user_id = :uid
     UNION ALL
@@ -366,22 +367,18 @@ def register():
     if request.method == "POST":
         full_name = request.form.get("full_name", "").strip()
         email = request.form.get("email", "").strip().lower()
-        phone = intl.clean_phone(request.form.get("phone"), request.form.get("dial", "GB"))
         password = request.form.get("password", "")
 
         if not full_name or not email or len(password) < 8:
             flash("Fill in every field. Password must be at least 8 characters.", "error")
             return render_template("register.html")
-        if phone is None:
-            flash("Enter a valid mobile number and choose the right country code.", "error")
-            return render_template("register.html")
 
         db = get_db()
         try:
             cur = db.execute(
-                "INSERT INTO users (full_name, email, phone, password_hash, balance_pence, created_at) "
-                "VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)",
-                (full_name, email, phone, generate_password_hash(password), STARTING_BALANCE_PENCE),
+                "INSERT INTO users (full_name, email, password_hash, balance_pence, created_at) "
+                "VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)",
+                (full_name, email, generate_password_hash(password), STARTING_BALANCE_PENCE),
             )
             db.commit()
         except sqlite3.IntegrityError:
@@ -396,10 +393,7 @@ def register():
                f"Hi {first_name},\n\nYour Trustwide Bank account is open.\n\n"
                f"Sort code: {details['sort_code']}\nAccount number: {details['account_number']}\n\n"
                "Log in any time to see your balance and make payments.\n\n"
-               "Trustwide Bank will never ask for your password by email, text or phone.\n\nThe Trustwide Bank team")
-        notify(db, user_id, "sms", phone, None,
-               f"Welcome to Trustwide Bank, {first_name}! Your account ending {details['account_number'][-4:]} is ready. "
-               "We'll never ask for your password.")
+               "Trustwide Bank will never ask for your password by email or phone.\n\nThe Trustwide Bank team")
 
         session.clear()
         session["user_id"] = user_id
@@ -435,7 +429,7 @@ def logout():
 def welcome():
     user = current_user()
     sent = get_db().execute(
-        "SELECT channel, status FROM messages WHERE user_id = ? ORDER BY id DESC LIMIT 2", (user["id"],)
+        "SELECT channel, status FROM messages WHERE user_id = ? ORDER BY id DESC LIMIT 1", (user["id"],)
     ).fetchall()
     return render_template("welcome.html", user=user, account=account_details(user["id"]), sent=sent)
 
@@ -475,30 +469,100 @@ def dashboard():
                            account=account_details(user["id"]), to_pay=to_pay, glance=glance)
 
 
+def find_user_by_account(sort_code, account_number):
+    """Find the Trustwide customer who owns this sort code and account number, if any."""
+    if sort_code != SORT_CODE:
+        return None
+    for row in get_db().execute("SELECT * FROM users"):
+        if account_details(row["id"])["account_number"] == account_number:
+            return row
+    return None
+
+
 @app.route("/transfer", methods=["GET", "POST"])
 @login_required
 def transfer():
+    """UK payments by name, sort code and account number."""
     user = current_user()
+    db = get_db()
     if request.method == "POST":
+        name = request.form.get("recipient_name", "").strip()[:80]
+        sort_code = intl.clean_sort_code(request.form.get("sort_code"))
+        account_number = intl.clean_account_number(request.form.get("account_number"))
         amount = to_pence(request.form.get("amount"))
-        note = request.form.get("note", "").strip()[:100]
-        receiver = find_user_by_email(request.form.get("to_email", ""))
+        note = request.form.get("note", "").strip()[:60]
+        error = None
 
-        if amount is None:
-            flash("Enter an amount greater than £0.", "error")
-        elif receiver is None:
-            flash("No Trustwide Bank customer has that email.", "error")
-        elif receiver["id"] == user["id"]:
-            flash("You cannot send money to yourself.", "error")
-        else:
-            error = move_money(user, receiver, amount, note)
-            if error:
-                flash(error, "error")
+        if len(name) < 2:
+            error = "Enter the full name on the account you're paying."
+        elif sort_code is None:
+            error = "Enter a 6-digit sort code, e.g. 12-34-56."
+        elif account_number is None:
+            error = "Enter an 8-digit account number."
+        elif amount is None:
+            error = "Enter an amount greater than £0."
+
+        receiver = None if error else find_user_by_account(sort_code, account_number)
+        if not error and receiver and receiver["id"] == user["id"]:
+            error = "You can't send money to your own account."
+        if not error and receiver:
+            # Check the name before any money moves (like Confirmation of Payee)
+            check = intl.names_match(name, receiver["full_name"])
+            if check == "no":
+                error = "The name doesn't match this account. Check the details with the person you're paying."
+            elif check == "close" and request.form.get("confirm_close") != "yes":
+                flash(f"Close match: this account is in the name of {receiver['full_name']}. "
+                      "If that's who you meant, tick the box and send again.", "error")
+                return render_template("transfer.html", user=user, account=account_details(user["id"]),
+                                       recent=recent_uk_payments(user["id"]), close_match=receiver["full_name"])
+
+        if error:
+            flash(error, "error")
+        elif receiver:
+            # Trustwide to Trustwide: instant
+            problem = move_money(user, receiver, amount, note)
+            if problem:
+                flash(problem, "error")
             else:
-                flash(f"Sent {money(amount)} to {receiver['full_name']}.", "success")
+                notify(db, receiver["id"], "email", receiver["email"], f"You've received {money(amount)}",
+                       f"Hi {receiver['full_name'].split()[0]},\n\n{user['full_name']} sent you {money(amount)}"
+                       f"{' (reference: ' + note + ')' if note else ''}. It's already in your account.\n\nThe Trustwide Bank team")
+                flash(f"Sent {money(amount)} to {receiver['full_name']}. It has arrived.", "success")
                 return redirect(url_for("dashboard"))
+        else:
+            # Another UK bank: take the money now and send it for processing
+            cur = db.execute("UPDATE users SET balance_pence = balance_pence - ? WHERE id = ? AND balance_pence >= ?",
+                             (amount, user["id"], amount))
+            if cur.rowcount == 0:
+                db.rollback()
+                flash("Not enough money in your account.", "error")
+            else:
+                details = {"Sort code": sort_code, "Account number": account_number}
+                db.execute("""INSERT INTO intl_transfers (user_id, country, currency, recipient_name, details, amount_pence,
+                              fee_pence, rate, amount_foreign, reference) VALUES (?, 'GB', 'GBP', ?, ?, ?, 0, 1, ?, ?)""",
+                           (user["id"], name, json.dumps(details), amount, amount / 100, note))
+                db.commit()
+                notify(db, user["id"], "email", user["email"], f"Your payment to {name} is on its way",
+                       f"Hi {user['full_name'].split()[0]},\n\nYou sent {money(amount)} to {name} "
+                       f"(sort code {sort_code}, account {account_number}).\n\nWe'll email you when it arrives.\n\nThe Trustwide Bank team")
+                flash(f"Sent {money(amount)} to {name}. It's on its way to their bank.", "success")
+                return redirect(url_for("transfer") + "#recent")
 
-    return render_template("transfer.html", user=user, account=account_details(user["id"]))
+    return render_template("transfer.html", user=user, account=account_details(user["id"]),
+                           recent=recent_uk_payments(user["id"]))
+
+
+def recent_uk_payments(user_id):
+    """The customer's last UK payments: instant ones to Trustwide customers and ones sent to other banks."""
+    return get_db().execute("""
+        SELECT * FROM (
+            SELECT r.full_name AS name, t.amount_pence, t.note, t.created_at, 'arrived' AS status, 'Trustwide Bank' AS bank
+            FROM transactions t JOIN users r ON t.receiver_id = r.id WHERE t.sender_id = :uid
+            UNION ALL
+            SELECT recipient_name, amount_pence, reference, created_at, status, 'Other UK bank'
+            FROM intl_transfers WHERE user_id = :uid AND country = 'GB'
+        ) ORDER BY created_at DESC LIMIT 10
+    """, {"uid": user_id}).fetchall()
 
 
 @app.route("/profile", methods=["GET", "POST"])
@@ -507,13 +571,10 @@ def profile():
     user = current_user()
     if request.method == "POST":
         full_name = request.form.get("full_name", "").strip()
-        phone = intl.clean_phone(request.form.get("phone"), request.form.get("dial", "GB"))
         if not full_name:
             flash("Your name cannot be empty.", "error")
-        elif phone is None:
-            flash("Enter a valid mobile number and choose the right country code.", "error")
         else:
-            get_db().execute("UPDATE users SET full_name = ?, phone = ? WHERE id = ?", (full_name, phone, user["id"]))
+            get_db().execute("UPDATE users SET full_name = ? WHERE id = ?", (full_name, user["id"]))
             get_db().commit()
             flash("Your details have been updated.", "success")
             return redirect(url_for("profile"))
@@ -681,7 +742,7 @@ def apply(product):
             name = PRODUCTS[product]["name"]
             notify(db, user["id"], "email", user["email"], f"We've received your {name} application",
                    f"Hi {user['full_name'].split()[0]},\n\nThanks for applying for a {name}. "
-                   "Our team will review it and let you know the decision by email and text.\n\nThe Trustwide Bank team")
+                   "Our team will review it and let you know the decision by email.\n\nThe Trustwide Bank team")
             flash(f"Application for a {name} sent. We'll email you with a decision.", "success")
             return redirect(url_for("services") + "#applications")
     return render_template("apply.html", user=user, product=PRODUCTS[product], key=product,
@@ -710,7 +771,7 @@ def admin():
     totals = db.execute("SELECT COUNT(*) AS customers, COALESCE(SUM(balance_pence), 0) AS deposits FROM users").fetchone()
     return render_template("admin.html", user=current_user(), customers=customers, apps=apps,
                            outbox=outbox, totals=totals, account_details=account_details, adjustments=adjustments,
-                           intl_list=intl_list, countries=intl.COUNTRIES)
+                           intl_list=intl_list, countries=intl.ALL_COUNTRIES)
 
 
 @app.route("/admin/customers/<int:user_id>/balance", methods=["POST"])
@@ -763,7 +824,7 @@ def decide_application(app_id, decision):
         abort(404)
     db = get_db()
     application = db.execute("""
-        SELECT a.*, u.full_name, u.email, u.phone FROM applications a JOIN users u ON a.user_id = u.id
+        SELECT a.*, u.full_name, u.email FROM applications a JOIN users u ON a.user_id = u.id
         WHERE a.id = ? AND a.status = 'pending'
     """, (app_id,)).fetchone()
     if application is None:
@@ -776,8 +837,6 @@ def decide_application(app_id, decision):
     notify(db, application["user_id"], "email", application["email"], f"Your {name} application has been {decision}",
            f"Hi {first},\n\nYour application for a {name} has been {decision}.\n\n"
            "Log in to Trustwide Bank for more details.\n\nThe Trustwide Bank team")
-    notify(db, application["user_id"], "sms", application["phone"], None,
-           f"Trustwide Bank: your {name} application has been {decision}. Log in for details.")
     flash(f"Application {decision} and the customer has been told.", "success")
     return redirect(url_for("admin"))
 
@@ -851,7 +910,8 @@ def international():
                 flash(f"Sent {money(amount)} to {recipient} ({flag} {name}). They'll receive about {received:,.2f} {currency}.", "success")
                 return redirect(url_for("international") + "#history")
 
-    transfers = db.execute("SELECT * FROM intl_transfers WHERE user_id = ? ORDER BY id DESC LIMIT 20", (user["id"],)).fetchall()
+    transfers = db.execute("SELECT * FROM intl_transfers WHERE user_id = ? AND country != 'GB' ORDER BY id DESC LIMIT 20",
+                           (user["id"],)).fetchall()
     return render_template("international.html", user=user, account=account_details(user["id"]),
                            transfers=transfers, countries=intl.COUNTRIES, fee=intl.INTERNATIONAL_FEE_PENCE)
 
@@ -868,7 +928,7 @@ def decide_international(transfer_id, decision):
     if t is None:
         abort(404)
     db.execute("UPDATE intl_transfers SET status = ? WHERE id = ?", (decision, transfer_id))
-    country = intl.COUNTRIES[t["country"]][0]
+    country = intl.ALL_COUNTRIES[t["country"]][0]
     if decision == "returned":
         refund = t["amount_pence"] + t["fee_pence"]
         db.execute("UPDATE users SET balance_pence = balance_pence + ? WHERE id = ?", (refund, t["user_id"]))

@@ -516,3 +516,11 @@ if (intlForm) {
   countrySelect.addEventListener("change", () => { Object.keys(prefill).forEach((k) => delete prefill[k]); drawFields(); });
   amountInput.addEventListener("input", updateQuote);
 }
+
+// ---------- Sort code: add the dashes as you type (123456 -> 12-34-56) ----------
+document.querySelectorAll("[data-sort-code]").forEach((input) => {
+  input.addEventListener("input", () => {
+    const digits = input.value.replace(/\D/g, "").slice(0, 6);
+    input.value = digits.match(/.{1,2}/g)?.join("-") || "";
+  });
+});

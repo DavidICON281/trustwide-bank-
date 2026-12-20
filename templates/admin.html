@@ -44,7 +44,7 @@
 </section>
 
 <section class="panel service-section" id="international">
-  <div class="panel-head"><h2>International transfers</h2><span class="muted small">Mark as completed, or return the money to the customer</span></div>
+  <div class="panel-head"><h2>Outgoing bank transfers</h2><span class="muted small">UK and international payments to other banks: complete them, or return the money</span></div>
   <div class="table-wrap">
     <table class="data-table">
       <thead><tr><th>Customer</th><th>To</th><th>Bank details</th><th>Sent</th><th>They receive</th><th>Status</th><th></th></tr></thead>
@@ -69,7 +69,7 @@
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="7" class="muted">No international transfers yet.</td></tr>
+        <tr><td colspan="7" class="muted">No transfers to other banks yet.</td></tr>
       {% endfor %}
       </tbody>
     </table>
@@ -80,13 +80,12 @@
   <div class="panel-head"><h2>Customers</h2><span class="muted small">Click "Edit money" to add, take out or set a balance</span></div>
   <div class="table-wrap">
     <table class="data-table">
-      <thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Account</th><th>Balance</th><th>Card</th><th>Joined</th><th></th></tr></thead>
+      <thead><tr><th>Name</th><th>Email</th><th>Account</th><th>Balance</th><th>Card</th><th>Joined</th><th></th></tr></thead>
       <tbody>
       {% for c in customers %}
         <tr>
           <td><span class="avatar small">{{ c.full_name | initials }}</span> {{ c.full_name }}</td>
           <td>{{ c.email }}</td>
-          <td>{{ c.phone or "—" }}</td>
           <td class="small">{{ account_details(c.id).account_number }}<br><span class="muted mono">{{ account_details(c.id).iban }}</span></td>
           <td>{{ c.balance_pence | money }}</td>
           <td>{{ "Frozen" if c.card_frozen else "Active" }}</td>
@@ -94,7 +93,7 @@
           <td><button type="button" class="btn btn-outline btn-sm" data-edit-toggle="{{ c.id }}">Edit money</button></td>
         </tr>
         <tr class="edit-row" data-edit-row="{{ c.id }}" hidden>
-          <td colspan="8">
+          <td colspan="7">
             <form method="post" action="{{ url_for('adjust_balance', user_id=c.id) }}" class="edit-money">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <div class="edit-current">

@@ -181,3 +181,30 @@ def clean_phone(text, country="GB"):
         local = digits.lstrip("0")  # drop the trunk 0 people dial at home, e.g. 07700 -> 7700
         number = local if local.startswith(code) and len(local) > len(code) + 7 else code + local
     return "+" + number if 8 <= len(number) <= 15 else None
+
+
+# ---------- UK payments ----------
+# UK bank transfers share the outgoing-transfer table with international ones, under country "GB"
+DOMESTIC = {"GB": ("United Kingdom", "GBP", "🇬🇧", [])}
+ALL_COUNTRIES = {**COUNTRIES, **DOMESTIC}
+
+
+def clean_sort_code(text):
+    """'99-41-07', '99 41 07' or '994107' -> '99-41-07'. Returns None if it isn't 6 digits."""
+    digits = re.sub(r"[\s-]", "", text or "")
+    return f"{digits[:2]}-{digits[2:4]}-{digits[4:]}" if re.fullmatch(r"\d{6}", digits) else None
+
+
+def clean_account_number(text):
+    """UK account numbers are 8 digits. Returns None if it isn't."""
+    digits = re.sub(r"[\s-]", "", text or "")
+    return digits if re.fullmatch(r"\d{8}", digits) else None
+
+
+def names_match(typed, actual):
+    """Simple payee check: 'match' if the names are the same, 'close' if they share a word, else 'no'."""
+    words = lambda s: [w for w in re.sub(r"[^a-z ]", "", (s or "").lower()).split() if len(w) > 1]
+    a, b = words(typed), words(actual)
+    if a == b:
+        return "match"
+    return "close" if set(a) & set(b) else "no"

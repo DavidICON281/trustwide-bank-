@@ -854,3 +854,10 @@ input[type="range"] { accent-color: #db2777; }
 .phone-input input { margin: 0 !important; flex: 1; min-width: 0; }
 .phone-input select:focus { outline: none; border-color: #a855f7; box-shadow: 0 0 0 4px rgba(168,85,247,.18); }
 [data-theme="dark"] .phone-input select { border-color: var(--line); background: var(--bg); }
+
+/* UK transfer form */
+.field-row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 14px; }
+.confirm-box { display: flex !important; gap: 10px; align-items: flex-start; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 12px 14px; font-weight: 500 !important; }
+.confirm-box input { width: auto !important; margin: 3px 0 0 !important; }
+[data-theme="dark"] .confirm-box { background: rgba(245,158,11,.12); border-color: rgba(245,158,11,.35); }
+@media (max-width: 560px) { .field-row { grid-template-columns: 1fr; } }
